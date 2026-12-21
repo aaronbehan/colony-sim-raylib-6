@@ -1,9 +1,21 @@
 #ifndef HEADER_H
 #define HEADER_H
 
+#include <stdlib.h>  // for mem allocation
+#include <string.h>  // for memcpy
+#include <stdio.h>
+#include <math.h>    // for sqrtf
+#include <stddef.h>  // for NULL definition
+#include <stdbool.h>  // for bool definition
+
+#include "include/raylib.h"
+#include "include/raymath.h"
+
 #define TILE_SIZE 16
 #define MAP_ROWS 100
 #define MAP_COLUMNS 100
+#define MAX_MAP_ROWS 1000
+#define MAX_MAP_COLUMNS 1000
 
 
 // Types and structure definitions
@@ -15,21 +27,14 @@ typedef enum UnitType { STANDARD } UnitType;
 // Global variables
 extern GameScreen currentScreen; // simply declaring that this variable exists. we define it in main.c
 
-
-// Screens 
-
-// title.c
 void UpdateTitleScreen(void);
-
-// gameplay.c
 void UpdateGameplayScreen(void);
 
-
-// Mechanics -------------------
 
 // gui.c
 
 Rectangle* initialiseButtons(int numberOfButtons);
+bool detectButtonMouseCollision(Rectangle* buttons, int* placeRoomState, int numberOfButtons);
 
 
 // map.c
@@ -52,13 +57,12 @@ int* returnMapData(Vector2 mapLimits);
 PFPath aStar(Vector2 currentPos, Vector2 targetPos, int* mapData);
 
 
-// characters.c ---------------------------------------------------------------------------------------------
+// --------- characters.c ---------------------------------------------------------------------------------------------
 
 typedef struct HierarchyOfNeeds {  // this dictates behaviour. if a unit is thirsty, he seeks water. if he is cold
     int thirst;
     int hunger;
-    // int warmth; not so interesting
-    int rest;
+    int fatigue;
     // int* health; // perhaps a unit could be inflicted with various conditions?
     int socialEngagement;
 } HierarchyOfNeeds;
@@ -67,6 +71,7 @@ typedef struct UnitArchetype {
     Texture2D atlas;
     char* texturePath;
     char* name;
+    // int maximum carry capacity?
 } UnitArchetype;
 
 // For character creation
@@ -89,7 +94,7 @@ typedef struct Unit {
                         // for example, if a unit is hungry, there is no need to set a boolean searchFood value when the behaviour tree conditions will
                         // be the exact same and will trigger the unit to consult its memory for where it last saw food 
 
-    // int *inventory;  // what the unit is currently carrying around with it
+    int *inventory;  // what the unit is currently carrying around with it
     // int *possessions;  // what the unit feels as though he owns. for example, in his room as well as in his inventory. if a possession is missing/taken, bad mood. consequences
 
 } Unit;
@@ -98,7 +103,8 @@ UnitArchetype* initialiseUnitArchetypes(void);
 Unit initialiseUnit(UnitArchetype* archetypes, int archetype);
 Unit* initialiseUnitArray(int numberOfUnits);
 
-// -----rooms.c-----------
+
+// ----- rooms.c -----------
 
 typedef struct RoomArchetype
 {
@@ -112,13 +118,10 @@ typedef struct RoomArchetype
 
 typedef struct Room {
     RoomArchetype* consts;
-    int opacity;  // may need to be an unsigned char, since that's what comprises Color values
     float x;
     float y;
     float width;
     float height;
-    Rectangle posAndSize;  // this will likely be necessary for animation
-
 } Room;
 
 RoomArchetype* initialiseRoomArchetypes(void);
@@ -126,7 +129,8 @@ Room* initialiseRoomData(int numberOfRooms);
 Room initialiseSingleRoom(int roomType, RoomArchetype* roomArchetypes);
 void createRoom(Room* rooms, int* numberOfRooms, Vector2* mousePosGridLocked, int* map);
 
-// time.c ---------------------------------------------------------------------------------------------
+
+// ----------- time.c -----------------------
 
 #define SECOND 1.0f // very close to one second
 
@@ -137,5 +141,10 @@ typedef struct {
 void StartTimer(Timer* timer, float duration);
 void UpdateTimer(Timer* timer);
 bool TimerDone(Timer* timer);
+
+
+// ----- files.c -----
+
+int* returnMapFileContents();
 
 #endif

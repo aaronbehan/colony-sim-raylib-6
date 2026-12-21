@@ -1,31 +1,34 @@
+#include "header.h"
+
+
 // Files such as txt or csv can be used for data storage and extraction here
-
-// #include <conio.h>
-#include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
-
 
 //https://stackoverflow.com/questions/1271064/how-do-i-loop-through-all-files-in-a-folder-using-c
 
 
-// void returnCsvContents(void)
-// {
-// //     // https://www.youtube.com/watch?v=rbVt5v8NNe8
+// Commits file contents to a dynamic array
+int* returnMapFileContents()
+{
+    FILE* filePointer = fopen("./files/data.map", "r");
+    if (!filePointer) { printf("Can't open file\n"); return NULL; }
 
-// //     FILE* file = fopen("/home/aaron/My projects/C/raylib stuff/raylib6.0 ant col/text files/test.csv", "r");
+    int capacity = MAX_MAP_ROWS * MAX_MAP_COLUMNS; // as large as a map is allowed to be
+    int *array = calloc(capacity, sizeof(int));  
+    int size = 0;
+    int value;
 
-// //     if (!file) {
-// //         printf("Can't open file\n");
-// //         return 1;
-// //     }
+    while (fscanf(filePointer, "%d", &value) == 1)
+    {
+        if (size == capacity) 
+        {
 
-// //     int read = 0;
+        }
 
-// //     // do 
-// //     // {
-// //     //     read = fscanf(file, "%c,")
-// //     // } while (!feof(file));
+        array[size] = value;
+        size++;
+    }
+    
+    fclose(filePointer);
 
-// //     fclose(file);
-// // }
+    return array;
+}

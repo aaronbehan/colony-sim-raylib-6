@@ -1,7 +1,3 @@
-#include "stdio.h"
-#include "stdlib.h"
-
-#include "include/raylib.h"
 #include "header.h"
 
 
@@ -19,22 +15,21 @@ Rectangle* initialiseButtons(int numberOfButtons)
     return roomCreationButtons;
 }
 
-void drawGuiElement(void)
-{
-    // DrawTextureRec(buttonQ, sourceRec, (Vector2){ btnBounds.x, btnBounds.y }, WHITE); // Draw button frame
-}
 
-void GuiInit(void)
+bool detectButtonMouseCollision(Rectangle* buttons, int* placeRoomState, int numberOfButtons)
 {
-    // buttonTexture = LoadTexture("Untitled.png");
-}
+    bool buttonClicked = false;
 
-void GuiDraw(void)
-{
-    // DrawTexture(buttonTexture, 100, 100, WHITE);
-}
+    for (int i = 0; i < numberOfButtons; i++) {
+        if (CheckCollisionPointRec(GetMousePosition(), buttons[i])) {
+            if (*placeRoomState == i) *placeRoomState = -1; // if player is clicking on THE SAME button, we toggle place room state. 
+            else *placeRoomState = i; // OTHERWISE we switch placeroomstate to the value that corresponds with the new button was clicked
 
-void GuiShutdown(void)
-{
-    // UnloadTexture(buttonTexture);
+            buttonClicked = true;
+            break;  // collision detected - stop iterating through buttons
+        }
+        if (i == numberOfButtons - 1) buttonClicked = false;  // iterated through all buttons and no collision detected
+    }
+
+    return buttonClicked;
 }

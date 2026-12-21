@@ -1,29 +1,98 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <math.h>
-
-#include "include/raylib.h"
-#include "include/raymath.h"
-
 #include "header.h"
 
 #define CAMERA_MOVE_MODIFIER 3  // This is a necessary value to track in order to synchronise mouse position with camera position
-#define PLAYER_MOVEMENT_SPEED 50  
+#define PLAYER_MOVEMENT_SPEED 50 
+#define GRAVITY -9.81f
+
+#define TRAJECTORY_POINTS 200      // how many samples to draw along the path
+#define TRAJECTORY_DURATION 5.0f   // how many seconds of flight to simulate
 
 // ---- Title -------------
 
-void UpdateTitleScreen(void)
+void kinematicEquation(Vector2 velocity, Vector2 *position, float time)
 {
-    if (IsKeyDown(KEY_Q)) { currentScreen = GAMEPLAY; }
+    // float acceleration = -9.81f;
 
-    BeginDrawing();
-        ClearBackground(RAYWHITE);
-        DrawRectangle(50,50,50,50,MAROON);
-        DrawText(TextFormat("Title Screen. Press Q to change game state to GAMEPLAY ==== %d", 13), 20, 35, 15, BLACK);
-        DrawFPS(10, 10);
-    EndDrawing();
+    // distance = velocity * time
+    position->x = 0.5f * 0 * time * time + velocity.x * time + position->x;
+    position->y = 0.5f * GRAVITY * time * time + velocity.y * time + position->y;
 }
 
+// Vector2 kinematicPosition(Vector2 startPos, Vector2 velocity, float time)
+// {
+//     float acceleration = -9.81f;
+//     Vector2 pos;
+//     pos.x = 0.5f * 0 * time * time + velocity.x * time + startPos.x;
+//     pos.y = 0.5f * acceleration * time * time + velocity.y * time + startPos.y;
+//     return pos;
+// }
+
+void UpdateTitleScreen(void)
+{
+    float angle = 50;
+    float power = 50;
+
+    Vector2 circlePos = { 50, 550 };
+    Vector2 circleVelocity = {
+         cos(angle * (PI / 180)) * power, 
+         sin(angle * (PI / 180)) * power
+        }; 
+    
+    while (!WindowShouldClose())  // Detect window close button or ESC key
+    {
+
+        if (IsKeyDown(KEY_Q)) { currentScreen = GAMEPLAY; }
+
+        BeginDrawing();
+
+            ClearBackground(RAYWHITE);
+            DrawRectangle(50,50,50,50,MAROON);
+            kinematicEquation(circleVelocity, &circlePos, GetFrameTime());
+
+
+            DrawCircle(circlePos.x, circlePos.y, 45, GREEN);
+            DrawText(TextFormat("Title Screen. Press Q to change game state to GAMEPLAY ==== %d", 13), 20, 35, 15, BLACK);
+            DrawFPS(10, 10);
+
+        EndDrawing();
+    }
+
+}
+
+// void UpdateTitleScreen(void)
+// {
+//     float angle = 20;
+//     float power = 20;
+
+//     Vector2 circleStartPos = { 50, 550 };
+//     Vector2 circleVelocity = {
+//         cos(angle * (PI / 180)) * power,
+//         sin(angle * (PI / 180)) * power
+//     };
+
+//     // Precompute the trajectory once, since it doesn't change frame to frame
+//     Vector2 trajectory[TRAJECTORY_POINTS];
+//     for (int i = 0; i < TRAJECTORY_POINTS; i++)
+//     {
+//         float t = (float)i / (TRAJECTORY_POINTS - 1) * TRAJECTORY_DURATION;
+//         trajectory[i] = kinematicPosition(circleStartPos, circleVelocity, t);
+//     }
+
+//     while (!WindowShouldClose())
+//     {
+//         if (IsKeyDown(KEY_Q)) { currentScreen = GAMEPLAY; }
+
+//         BeginDrawing();
+//         ClearBackground(RAYWHITE);
+//         DrawRectangle(50, 50, 50, 50, MAROON);
+
+//         DrawLineStrip(trajectory, TRAJECTORY_POINTS, GREEN);
+
+//         DrawText(TextFormat("Title Screen. Press Q to change game state to GAMEPLAY ==== %d", 13), 20, 35, 15, BLACK);
+//         DrawFPS(10, 10);
+//         EndDrawing();
+//     }
+// }
 
 // ----- Gameplay ----------
 
@@ -31,6 +100,7 @@ void updateCamera(Camera2D* camera, Vector2* cameraMouseDifference, Rectangle* r
 void updatePlayer(Unit* player);  // temporary function for messing around
 void updateUnitsBehaviour(Unit* units, int numberOfUnits);
 void updateUnitsMovement(Unit* units, int numberOfUnits);
+void debuggingInfo(Unit* units, Room* rooms, int numberOfRooms);
 
 void UpdateGameplayScreen(void)
 {
@@ -57,11 +127,22 @@ void UpdateGameplayScreen(void)
     Color buttonColour = RED;
 
     // World elements
-    Vector2 mapLimits = { .y = MAP_ROWS,  // rows
-                          .x = MAP_COLUMNS  // columns
+    Vector2 mapLimits = { .y = MAP_ROWS,
+                          .x = MAP_COLUMNS
                         };
     
     int* map = returnMapData(mapLimits);
+    int* fileContents = returnMapFileContents();
+
+    if (fileContents)
+    {
+        printf("file contents extracted");
+        for (int i = 0; i < 100 * 100; i++)
+        {
+            printf("%d", fileContents[i]);
+        } 
+    } 
+    free(fileContents);
 
     UnitArchetype* unitArchetypes = initialiseUnitArchetypes();
     int numberOfUnits = 1;
@@ -99,18 +180,7 @@ void UpdateGameplayScreen(void)
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) 
         {
             saveMousePos = GetMousePosition();
-            buttonClicked = false;
-
-            for (int i = 0; i < numberOfButtons; i++) {
-                if (CheckCollisionPointRec(GetMousePosition(), buttons[i])) {
-                    if (placeRoomState == i) placeRoomState = -1; // if player is clicking on THE SAME button, we toggle place room state. 
-                    else placeRoomState = i; // OTHERWISE we switch placeroomstate to the value that corresponds with the new button was clicked
-
-                    buttonClicked = true;
-                    break;  // collision detected - stop iterating through buttons
-                }
-                if (i == numberOfButtons - 1) buttonClicked = false;  // iterated through all buttons and no collision detected
-            }
+            buttonClicked = detectButtonMouseCollision(buttons, &placeRoomState, numberOfButtons);
             
             if ((placeRoomState != -1) && !buttonClicked) {  // button click is active
                 rooms[numberOfRooms] = initialiseSingleRoom(placeRoomState, roomArchetypes);
@@ -118,10 +188,9 @@ void UpdateGameplayScreen(void)
             }
         }
 
-
         if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) 
         {
-            Vector2 startCell = { floorf(units[0].position.x / TILE_SIZE), 
+            Vector2 startCell = { floorf(units[0].position.x / TILE_SIZE),
                                   floorf(units[0].position.y / TILE_SIZE) };
 
             if (units[0].waypoint.node != NULL) free(units[0].waypoint.node);
@@ -151,11 +220,12 @@ void UpdateGameplayScreen(void)
                         // if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
                         //     map[i * (int){mapLimits.x} + j] = 0;
                         // };
-                        // if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
-                        //     map[i * (int){mapLimits.x} + j] = 2;
-                        // };
+                        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                            map[i * (int){mapLimits.x} + j] = 2;
+                        };
                     }
-
+                    
+                    // Drawing tiles 
                     if (map[i * (int){mapLimits.x} + j] != 0) {
                         DrawRectangle(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, MAROON);
                         DrawRectangleLines(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, GRAY);
@@ -172,40 +242,25 @@ void UpdateGameplayScreen(void)
                 }
             }
             
-            // DRAWING ROOMS
-            if (!IsKeyDown(KEY_SPACE))  // debugging
+            // Draw rooms
+            for (int i  = 0; i < numberOfRooms; i++) 
             {
-                for (int i  = 0; i < numberOfRooms; i++) 
-                {
-                    DrawTexture(rooms[i].consts->atlas, rooms[i].x * TILE_SIZE, rooms[i].y * TILE_SIZE, WHITE); 
-                }
-                if (placeRoomState != -1) {  // button has been clicked.
-                    DrawTexture(roomArchetypes[placeRoomState].atlas, 
-                    (mousePosGridLocked.x - (roomArchetypes[placeRoomState].atlas.width / TILE_SIZE) / 2) * TILE_SIZE,
-                    (mousePosGridLocked.y - (roomArchetypes[placeRoomState].atlas.height / TILE_SIZE) / 2) * TILE_SIZE,
-                    (Color){255, 255, 255, 190}); 
-                }
+                DrawTexture(rooms[i].consts->atlas, rooms[i].x * TILE_SIZE, rooms[i].y * TILE_SIZE, WHITE); 
+            }
+            if (placeRoomState != -1) {  // button has been clicked.
+                DrawTexture(roomArchetypes[placeRoomState].atlas, 
+                (mousePosGridLocked.x - (roomArchetypes[placeRoomState].atlas.width / TILE_SIZE) / 2) * TILE_SIZE,
+                (mousePosGridLocked.y - (roomArchetypes[placeRoomState].atlas.height / TILE_SIZE) / 2) * TILE_SIZE,
+                (Color){255, 255, 255, 190}); 
             }
 
             // Draw units
             DrawTexture(units[0].consts->atlas, units[0].position.x, units[0].position.y, WHITE);
             if (units[0].selected) DrawRectangleLines(units[0].position.x, units[0].position.y, units[0].sprite.width, units[0].sprite.height, ORANGE);
 
-            // print tiles when waypoint set 
-            if (units[0].waypoint.numberOfTiles != 0) 
-            {
-                for (int i = 0; i < units[0].waypoint.numberOfTiles; i++)
-                {
-                    DrawCircle(units[0].waypoint.node[i].position.x * TILE_SIZE, units[0].waypoint.node[i].position.y * TILE_SIZE, TILE_SIZE / 4, BROWN);
-                    DrawText(TextFormat("units[0].waypoint = x%fy%f", units[0].waypoint.node[i].position.x, units[0].waypoint.node[i].position.y), 20, (i * 21), 20, LIGHTGRAY);
-                }
-            }
-            else 
-            {
-                DrawText(TextFormat("units[0].waypoint number of tiles = x%fy%f", units[0].waypoint.numberOfTiles), 20, (21), 20, LIGHTGRAY);
-            }
-            
             EndMode2D();
+
+            debuggingInfo(units, rooms, numberOfRooms);
 
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) 
             {
@@ -215,16 +270,7 @@ void UpdateGameplayScreen(void)
 
             // render buttons
             for (int i = 0; i < numberOfButtons; i++) DrawRectangle(buttons[i].x, buttons[i].y, buttons[i].width, buttons[i].height, buttonColour);
-            
-            DrawFPS(10, 10);
-            // DrawText(TextFormat("mousepos= x%f | %f, y%f | %f", mousePosGridLocked.x, mousePosCameraAdjusted.x, mousePosGridLocked.y, mousePosCameraAdjusted.y), 30, 40, 30, LIGHTGRAY);
-            DrawText(TextFormat("rooms[0] = x%fy%f", rooms[0].x, rooms[0].y ), 30, 75, 30, LIGHTGRAY);
-            DrawText(TextFormat("rooms[1] = x%fy%f", rooms[1].x, rooms[1].y ), 30, 105, 30, LIGHTGRAY);
-            DrawText(TextFormat("rooms[2] = x%fy%f", rooms[2].x, rooms[2].y ), 30, 130, 30, LIGHTGRAY);
-            DrawText(TextFormat("no. of rooms = %d", numberOfRooms ), 30, 165, 30, LIGHTGRAY);
 
-
-            if (units[0].waypoint.node != NULL) DrawText(TextFormat("units[i].waypoint.node[units[i].waypoint.numberOfTiles - 1].position.x = %f", units[0].waypoint.node[units[0].waypoint.numberOfTiles - 1].position.x ), 30, 750, 30, BLACK);
 
         EndDrawing();
     }
@@ -347,4 +393,31 @@ void updateUnitsMovement(Unit* units, int numberOfUnits)
         }
 
     }
+}
+
+
+void debuggingInfo(Unit* units, Room* rooms, int numberOfRooms) 
+{
+    // print tiles when waypoint set 
+    if (units[0].waypoint.numberOfTiles != 0) 
+    {
+        for (int i = 0; i < units[0].waypoint.numberOfTiles; i++)
+        {
+            DrawCircle(units[0].waypoint.node[i].position.x * TILE_SIZE, units[0].waypoint.node[i].position.y * TILE_SIZE, TILE_SIZE / 4, BROWN);
+            DrawText(TextFormat("units[0].waypoint = x%fy%f", units[0].waypoint.node[i].position.x, units[0].waypoint.node[i].position.y), 20, (i * 21), 20, LIGHTGRAY);
+        }
+    }
+    else 
+    {
+        DrawText(TextFormat("units[0].waypoint number of tiles = x%fy%f", units[0].waypoint.numberOfTiles), 20, (21), 20, LIGHTGRAY);
+    }
+
+    DrawFPS(10, 10);
+    // DrawText(TextFormat("mousepos= x%f | %f, y%f | %f", mousePosGridLocked.x, mousePosCameraAdjusted.x, mousePosGridLocked.y, mousePosCameraAdjusted.y), 30, 40, 30, LIGHTGRAY);
+    DrawText(TextFormat("rooms[0] = x%fy%f", rooms[0].x, rooms[0].y ), 30, 75, 30, LIGHTGRAY);
+    DrawText(TextFormat("rooms[1] = x%fy%f", rooms[1].x, rooms[1].y ), 30, 105, 30, LIGHTGRAY);
+    DrawText(TextFormat("rooms[2] = x%fy%f", rooms[2].x, rooms[2].y ), 30, 130, 30, LIGHTGRAY);
+    DrawText(TextFormat("no. of rooms = %d", numberOfRooms ), 30, 165, 30, LIGHTGRAY);
+    if (units[0].waypoint.node != NULL) DrawText(TextFormat("units[i].waypoint.node[units[i].waypoint.numberOfTiles - 1].position.x = %f", units[0].waypoint.node[units[0].waypoint.numberOfTiles - 1].position.x ), 30, 750, 30, BLACK);
+
 }

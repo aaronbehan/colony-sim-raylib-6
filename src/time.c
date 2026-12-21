@@ -1,8 +1,3 @@
-#include <stddef.h>  // for NULL definition
-#include <stdbool.h>  // for bool definition
-
-#include "include/raylib.h"
-
 #include "header.h"
 
 // start or restart a timer with a specific lifetime

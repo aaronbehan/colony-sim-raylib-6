@@ -1,7 +1,3 @@
-#include <stdlib.h>  // for malloc/calloc/realloc
-#include <math.h>    // for sqrtf
-
-#include "raylib.h"
 #include "header.h"
 
 
@@ -12,6 +8,8 @@ int* returnMapData(Vector2 mapLimits)
 
     // mapLimits.y = rows
     // mapLimits.x = columns 
+
+
 
     int *mapData = calloc(((int){mapLimits.x} * (int){mapLimits.y}), sizeof(int));  
 
@@ -26,7 +24,7 @@ int* returnMapData(Vector2 mapLimits)
 // create a function that either takes in csv of map data or, if that's not present, default to randomly generating it 
 
 
-// pathfinding
+// --- Pathfinding ---
 
 // Function to find the node with the lowest fCost in the open list. A star prioritises node with lowest fCost. Compatible.
 PFNode* findLowestFCostNode(PFNode** openList, int openListSize) // whenever an array is passed as an argument, the array decays to a pointer to its first element. hence the pointer to a pointer PFNode**

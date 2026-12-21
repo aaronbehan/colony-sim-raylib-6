@@ -1,11 +1,8 @@
-#include <stdlib.h>
-#include <string.h>
-
-#include "include/raylib.h"
 
 #include "header.h"
 
 
+// Comprised of consts which will be applied to units like a DnD character sheet 
 UnitArchetype* initialiseUnitArchetypes(void)
 {
     UnitArchetype dataStack[] = {

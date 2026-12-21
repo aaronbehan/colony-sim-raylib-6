@@ -1,7 +1,4 @@
-#include "include/raylib.h"
 #include "header.h"
-#include <stdio.h>
-
 
 // Global variables
 GameScreen currentScreen = GAMEPLAY;
@@ -19,7 +16,7 @@ int main(void)
     InitWindow(screenWidth, screenHeight, "Raylib 6");
 
     SetTargetFPS(60);
-    // SetExitKey(-1);  // we never want to close the window with a single key press
+    // SetExitKey(-1);
 
     while (!WindowShouldClose())    // Detect window close button or ESC key
     {

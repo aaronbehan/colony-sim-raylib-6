@@ -13,8 +13,6 @@
 
 
 #define TILE_SIZE 16
-#define MAP_ROWS 100
-#define MAP_COLUMNS 100
 #define MAX_MAP_ROWS 1000
 #define MAX_MAP_COLUMNS 1000
 #define SECOND 1.0f        // very close to one second
@@ -28,6 +26,14 @@ typedef enum UnitType { STANDARD } UnitType;
 
 // Global variables
 extern GameScreen currentScreen; // simply declaring that this variable exists. we define it in main.c
+
+
+typedef struct Map {
+    char* mapData;
+    int columns;  // width
+    int rows;     // height
+} Map;
+
 
 void UpdateTitleScreen(void);
 void UpdateGameplayScreen(void);
@@ -56,24 +62,55 @@ typedef struct PFPath {
 } PFPath;
 
 int* returnMapData(Vector2 mapLimits);
-PFPath aStar(Vector2 currentPos, Vector2 targetPos, int* mapData);
+PFPath aStar(Vector2 currentPos, Vector2 targetPos, Map mapData);
 
 
 // --------- characters.c ---------------------------------------------------------------------------------------------
 
-typedef struct HierarchyOfNeeds {  // this dictates behaviour. if a unit is thirsty, he seeks water. if he is cold
+typedef struct HierarchyOfNeeds {  // this dictates core, selfish behaviour. if a unit is thirsty, he seeks water
     int thirst;
     int hunger;
     int fatigue;
-    // int* health; // perhaps a unit could be inflicted with various conditions?
+    int* health; // perhaps a unit could be inflicted with various known conditions?
     int socialEngagement;
 } HierarchyOfNeeds;
+
+typedef struct PersonalityTraits {  // what dictates a unit's motivations?
+    int agreeableness;  // how likely is it that this unit will do another's bidding? 
+    int godliness;  // how seriously they take their given religion???? who might they pledge themselves to?
+    int resilience; // how easy is it to upset this unit. 
+
+    int pride;
+    int avarice;
+    int lust;
+    int envy;
+    int gluttony;
+    int wrath;
+    int sloth;
+} PersonalityTraits;
+
+// typedef struct SkillTree {
+    
+// } SkillTree;
+
+typedef struct PhysicalCharacteristics {  
+    bool sex;
+    int age;
+    int size;
+    int mass;
+    int strength; // can inform something like capacity, fighting prowess
+} PhysicalCharacteristics;
+
+typedef struct SocialCharacteristics {  
+    int* skills;  // skill tree? what is this unit's job? what do they contribute? 
+    int reputation;
+    char* religion;
+} SocialCharacteristics;
 
 typedef struct UnitArchetype {
     Texture2D atlas;
     char* texturePath;
     char* name;
-    // int maximum carry capacity?
 } UnitArchetype;
 
 // For character creation
@@ -85,7 +122,11 @@ typedef struct Unit {
 
     bool selected;  // selected with the mouse
 
+    char* givenName;
+
+    PhysicalCharacteristics characteristics;
     HierarchyOfNeeds needs;
+    PersonalityTraits traits;
 
     Vector2* memory; // fixed array of vector2 pointers? this way, we can have fixed indices for remembering the location of specific things
                     // for example, the unit remembers that food was at or around {-24, -58} and food is always index 4. meanwhile, mr unit remembers
@@ -96,8 +137,7 @@ typedef struct Unit {
                         // for example, if a unit is hungry, there is no need to set a boolean searchFood value when the behaviour tree conditions will
                         // be the exact same and will trigger the unit to consult its memory for where it last saw food 
 
-    int *inventory;  // what the unit is currently carrying around with it
-    // int *possessions;  // what the unit feels as though he owns. for example, in his room as well as in his inventory. if a possession is missing/taken, bad mood. consequences
+    int* inventory;  // what the unit is currently carrying around 
 
 } Unit;
 
@@ -105,6 +145,16 @@ UnitArchetype* initialiseUnitArchetypes(void);
 Unit initialiseUnit(UnitArchetype* archetypes, int archetype);
 Unit* initialiseUnitArray(int numberOfUnits);
 
+
+// --- items --- 
+
+typedef struct Item {
+    char* itemName;
+    // other item characteristics. properties. 
+    Unit* owner; // unique unit reference can be imposed here to signify whether a unit thinks it owns this item. this could cause interesting conflicts
+
+
+} Item;
 
 // ----- rooms.c -----------
 
@@ -129,7 +179,7 @@ typedef struct Room {
 RoomArchetype* initialiseRoomArchetypes(void);
 Room* initialiseRoomData(int numberOfRooms);
 Room initialiseSingleRoom(int roomType, RoomArchetype* roomArchetypes);
-void createRoom(Room* rooms, int* numberOfRooms, Vector2* mousePosGridLocked, int* map);
+void createRoom(Room* rooms, int* numberOfRooms, Vector2* mousePosGridLocked, Map* map);
 
 
 // ----------- time.c -----------------------
@@ -145,11 +195,7 @@ bool TimerDone(Timer* timer);
 
 // ----- files.c -----
 
-typedef struct Map {
-    char* mapData;
-    int width;
-    int height;
-} Map;
+
 
 Map translateMapFile();
 

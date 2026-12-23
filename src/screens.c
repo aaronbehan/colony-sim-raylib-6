@@ -96,7 +96,7 @@ void UpdateTitleScreen(void)
 
 // ----- Gameplay ----------
 
-void updateCamera(Camera2D* camera, Vector2* cameraMouseDifference, Rectangle* renderingRect, Vector2 mapLimits);
+void updateCamera(Camera2D* camera, Vector2* cameraMouseDifference, Rectangle* renderingRect, int columns, int rows);
 void updatePlayer(Unit* player);  // temporary function for messing around
 void updateUnitsBehaviour(Unit* units, int numberOfUnits);
 void updateUnitsMovement(Unit* units, int numberOfUnits);
@@ -126,13 +126,14 @@ void UpdateGameplayScreen(void)
 
     Color buttonColour = RED;
 
-    // World elements
-    Vector2 mapLimits = { .y = MAP_ROWS,
-                          .x = MAP_COLUMNS
-                        };
+
+
+
+
     
-    int* map = returnMapData(mapLimits);
-    Map fileContents = translateMapFile();
+    // int* map = returnMapData(mapLimits);
+    Map mapppp = translateMapFile();
+
 
     UnitArchetype* unitArchetypes = initialiseUnitArchetypes();
     int numberOfUnits = 1;
@@ -161,13 +162,12 @@ void UpdateGameplayScreen(void)
             ticker++;
         }
 
-        // Player input
-        updateCamera(&camera, &cameraMouseDifference, &renderingRectangle, mapLimits);
+        updateCamera(&camera, &cameraMouseDifference, &renderingRectangle, mapppp.columns, mapppp.rows);
         updatePlayer(&units[0]);
         updateUnitsBehaviour(units, numberOfUnits);
         updateUnitsMovement(units, numberOfUnits);
 
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) 
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))  // OK 
         {
             saveMousePos = GetMousePosition();
             buttonClicked = detectButtonMouseCollision(buttons, &placeRoomState, numberOfButtons);
@@ -175,17 +175,17 @@ void UpdateGameplayScreen(void)
             if ((placeRoomState != -1) && !buttonClicked) // button click is active
             {
                 rooms[numberOfRooms] = initialiseSingleRoom(placeRoomState, roomArchetypes);
-                createRoom(rooms, &numberOfRooms, &mousePosGridLocked, map);
+                createRoom(rooms, &numberOfRooms, &mousePosGridLocked, &mapppp);
             }
         }
 
-        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) 
+        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) // NOT OK 
         {
             Vector2 startCell = { floorf(units[0].position.x / TILE_SIZE),
                                   floorf(units[0].position.y / TILE_SIZE) };
 
             if (units[0].waypoint.node != NULL) free(units[0].waypoint.node);
-            units[0].waypoint = aStar(startCell, mousePosGridLocked, map);
+            units[0].waypoint = aStar(startCell, mousePosGridLocked, mapppp);
         }
 
         if (IsKeyPressed(KEY_P)) { if (pauseState) pauseState = 0; else pauseState = 1; };
@@ -211,29 +211,28 @@ void UpdateGameplayScreen(void)
                         // if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
                         //     map[i * (int){mapLimits.x} + j] = 0;
                         // };
-                        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-                            map[i * (int){mapLimits.x} + j] = 2;
-                        };
+                        // if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                        //     map[i * (int){mapLimits.x} + j] = 0;
+                        // };
                     }
                     
                     // Drawing tiles 
-                    if (map[i * (int){mapLimits.x} + j] != 0) {
+                    if (mapppp.mapData[i * mapppp.columns + j] == '1') {
                         DrawRectangle(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, MAROON);
-                        DrawRectangleLines(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, GRAY);
+                        // DrawRectangleLines(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, GRAY);
                         //DrawTexturePro(dirtTile, (Rectangle){0, 0, dirtTile.width, dirtTile.height}, (Rectangle){j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE} , (Vector2){0, 0}, 0, WHITE);
 
-                        if (CheckCollisionPointRec(units[0].position, (Rectangle){j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE})) {
-                            DrawRectangleLines(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, BLUE);
-                        }
+                        // if (CheckCollisionPointRec(units[0].position, (Rectangle){j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE})) {
+                        //     DrawRectangleLines(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, BLUE);
+                        // }
                     }
-                    if (map[i * (int){mapLimits.x} + j] == 2) {
-                        DrawRectangle(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, BLUE);
-                        DrawRectangleLines(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, BLACK);
-                    }
+                    if (mapppp.mapData[i * mapppp.columns + j] == '2') { DrawRectangle(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, BLUE); }
                 }
             }
             
             // Draw rooms
+            if (!(IsKeyDown(KEY_E))) {
+
             for (int i  = 0; i < numberOfRooms; i++) 
             {
                 DrawTexture(rooms[i].consts->atlas, rooms[i].x * TILE_SIZE, rooms[i].y * TILE_SIZE, WHITE); 
@@ -243,6 +242,7 @@ void UpdateGameplayScreen(void)
                 (mousePosGridLocked.x - (roomArchetypes[placeRoomState].atlas.width / TILE_SIZE) / 2) * TILE_SIZE,
                 (mousePosGridLocked.y - (roomArchetypes[placeRoomState].atlas.height / TILE_SIZE) / 2) * TILE_SIZE,
                 (Color){255, 255, 255, 190}); 
+            }
             }
 
             // Draw units
@@ -268,13 +268,14 @@ void UpdateGameplayScreen(void)
 
     if (units[0].consts->atlas.id) UnloadTexture(units[0].consts->atlas);
 
-    for (int i = 0; i < roomAllowance; i++) if (rooms[i].x) UnloadTexture(rooms[0].consts->atlas);
+    for (int i = 0; i < roomAllowance; i++) if (rooms[i].x) UnloadTexture(rooms[i].consts->atlas);
 
     UnloadTexture(dirtTile);
 
     // Free memory
-    free(map);
-    free(fileContents.mapData);
+    // free(map);
+    free(mapppp.mapData);
+
     free(rooms);
     free(unitArchetypes);
     free(roomArchetypes);
@@ -284,7 +285,7 @@ void UpdateGameplayScreen(void)
     free(units);
 }
 
-void updateCamera(Camera2D* camera, Vector2* cameraMouseDifference, Rectangle* renderingRect, Vector2 mapLimits)
+void updateCamera(Camera2D* camera, Vector2* cameraMouseDifference, Rectangle* renderingRect, int columns, int rows)
 {
     if (IsKeyPressed(KEY_W)) {
         if ((renderingRect->y - CAMERA_MOVE_MODIFIER) <= 0) 

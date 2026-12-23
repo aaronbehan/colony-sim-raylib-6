@@ -28,8 +28,8 @@ Map translateMapFile()
             return map; 
         }
 
-        if ((value == '\n') && !map.width) {map.width = size; map.height++; } // the first instance of finding \n should tell us how wide the map is
-        else if (value == '\n') map.height++;                 // every instance of a \n should tell us the height
+        if ((value == '\n') && !map.columns) {map.columns = size; map.columns++; } // the first instance of finding \n should tell us how wide the map is
+        else if (value == '\n') map.rows++;                 // every instance of a \n should tell us the height
 
         map.mapData[size] = value;
         size++;

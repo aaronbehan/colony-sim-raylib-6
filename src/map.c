@@ -1,7 +1,7 @@
 #include "header.h"
 
 
-int* returnMapData(Vector2 mapLimits) 
+int* returnMapData(Vector2 mapLimits)  // defunct
 {
     //numbers up to 10 for example could be foreground related. these would obscure the background. 01, 02, 03, 04 to make the data set easier to read when double digits naturally occur
     //numbers after 10 would make the tile walkable but would have a certain background.
@@ -73,7 +73,7 @@ PFPath reconstructPath(PFNode* endNode)
 }
 
 // Get neighbors of a node
-int getNeighbors(int* mapData, PFNode* currentNode, PFNode** neighbors) {
+int getNeighbors(Map mapData, PFNode* currentNode, PFNode** neighbors) {
 
     int count = 0;
     
@@ -91,14 +91,14 @@ int getNeighbors(int* mapData, PFNode* currentNode, PFNode** neighbors) {
             int ny = currentNode->position.y + dy;  // taking currentNode.y, adding dy to it   and then storing it in ny
 
             // Checking whether we have reached the edge of the map data
-            if (nx < 0 || nx >= MAP_COLUMNS ||
-                ny < 0 || ny >= MAP_ROWS)
+            if (nx < 0 || nx >= mapData.columns ||
+                ny < 0 || ny >= mapData.rows)
             {
                 continue;
             }
 
             // row * cols + col
-            if (mapData[(ny * MAP_COLUMNS) + nx] == 0) // here, i am checking the position around currentNode inside mapData for walls (which are represented by 1 inside the array)
+            if (mapData.mapData[(ny * mapData.columns) + nx] == '0') // here, i am checking the position around currentNode inside mapData for walls (which are represented by 1 inside the array)
             {
                 PFNode* neighborNode = (PFNode*)calloc(1, sizeof(PFNode));  // initialise the node. apparently very expensive to calloc every time. probably stupid. chatgpt implies i should abandon the idea
                 neighborNode->position.x = nx;
@@ -136,12 +136,14 @@ PFNode* getNodeFromList(PFNode** list, int listSize, PFNode* node)
     return NULL;
 }
 
+
 // Function to calculate the heuristic (Euclidean distance)
 float calculateHeuristic(PFNode* a, PFNode* b) {
     return sqrtf((a->position.x - b->position.x) * (a->position.x - b->position.x) + (a->position.y - b->position.y) * (a->position.y - b->position.y));
 }
 
-PFPath aStar(Vector2 currentPos, Vector2 targetPos, int* mapData)
+// The core function of pathfinding logic
+PFPath aStar(Vector2 currentPos, Vector2 targetPos, Map mapData)
 {
     // Initialising start and end nodes
     PFNode* startNode = (PFNode*)malloc(sizeof(PFNode));  // don't forget to free this and the endNode!

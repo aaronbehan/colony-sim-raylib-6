@@ -54,7 +54,7 @@ Room initialiseSingleRoom(int roomType, RoomArchetype* roomArchetypes)  // maybe
 }
 
 
-void createRoom(Room* rooms, int* numberOfRooms, Vector2* mousePosGridLocked, int* map)
+void createRoom(Room* rooms, int* numberOfRooms, Vector2* mousePosGridLocked, Map* map)
 {
     int roomWidthTiles = rooms[*numberOfRooms].consts->atlas.width / TILE_SIZE;
     int roomHeightTiles = rooms[*numberOfRooms].consts->atlas.height / TILE_SIZE;
@@ -65,49 +65,19 @@ void createRoom(Room* rooms, int* numberOfRooms, Vector2* mousePosGridLocked, in
 
     // Affecting map array data (index = row * columns + column)
     int topLeftVertex = (int){(mousePosGridLocked->y - ((roomHeightTiles) / 2)) 
-        * MAP_COLUMNS 
-        + (mousePosGridLocked->x - ((roomWidthTiles) / 2))};
+                        * map->columns 
+                        + (mousePosGridLocked->x - ((roomWidthTiles) / 2))};
 
-    for (int i = 0; i < (int){roomHeightTiles}; i++) {
-        int leftWall = topLeftVertex + (MAP_ROWS * i);
+    for (int i = 0; i < roomHeightTiles; i++) 
+    {
+        // Keep in mind the map data is just one long string of data. This would break if map data did not output a perfect rectangle
+        int leftWall = topLeftVertex + (map->columns * i);
 
-        for (int j = leftWall; j < leftWall + roomWidthTiles; j++) { map[j] = 2; }
+        for (int j = leftWall; j < (leftWall + roomWidthTiles); j++)
+        {
+            map->mapData[j] = '2';
+        }
     }
 
     (*numberOfRooms)++;  // this is seriously how you have to increment a pointer... 
 }
-
-// safer? AI generated
-void createRoom2(Room* rooms, int* numberOfRooms, Vector2* mousePosGridLocked, int* map)
-{
-    if (rooms[*numberOfRooms].consts == NULL) return;
-    
-    // Getting the height, in tiles, of the texture 
-    int roomWidthTiles = rooms[*numberOfRooms].consts->atlas.width / TILE_SIZE;
-    int roomHeightTiles = rooms[*numberOfRooms].consts->atlas.height / TILE_SIZE;
-    
-    int roomX = (int)floorf(mousePosGridLocked->x - roomWidthTiles / 2);
-    int roomY = (int)floorf(mousePosGridLocked->y - roomHeightTiles / 2);
-
-    rooms[*numberOfRooms].x = roomX;
-    rooms[*numberOfRooms].y = roomY;
-
-    for (int row = 0; row < roomHeightTiles; row++) {
-        int y = roomY + row;
-        if (y < 0 || y >= MAP_ROWS) continue;
-
-        int rowStart = y * MAP_COLUMNS;
-        int xStart = roomX;
-        int xEnd = roomX + roomWidthTiles;
-
-        if (xStart < 0) xStart = 0;
-        if (xEnd > MAP_COLUMNS) xEnd = MAP_COLUMNS;
-
-        for (int x = xStart; x < xEnd; x++) {
-            map[rowStart + x] = 2;
-        }
-    }
-
-    (*numberOfRooms)++;
-}
-

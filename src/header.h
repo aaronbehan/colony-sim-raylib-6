@@ -11,11 +11,13 @@
 #include "include/raylib.h"
 #include "include/raymath.h"
 
+
 #define TILE_SIZE 16
 #define MAP_ROWS 100
 #define MAP_COLUMNS 100
 #define MAX_MAP_ROWS 1000
 #define MAX_MAP_COLUMNS 1000
+#define SECOND 1.0f        // very close to one second
 
 
 // Types and structure definitions
@@ -132,8 +134,6 @@ void createRoom(Room* rooms, int* numberOfRooms, Vector2* mousePosGridLocked, in
 
 // ----------- time.c -----------------------
 
-#define SECOND 1.0f // very close to one second
-
 typedef struct {
     float Lifetime;
 }Timer;
@@ -145,6 +145,12 @@ bool TimerDone(Timer* timer);
 
 // ----- files.c -----
 
-int* returnMapFileContents();
+typedef struct Map {
+    char* mapData;
+    int width;
+    int height;
+} Map;
+
+Map translateMapFile();
 
 #endif

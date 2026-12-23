@@ -132,17 +132,7 @@ void UpdateGameplayScreen(void)
                         };
     
     int* map = returnMapData(mapLimits);
-    int* fileContents = returnMapFileContents();
-
-    if (fileContents)
-    {
-        printf("file contents extracted");
-        for (int i = 0; i < 100 * 100; i++)
-        {
-            printf("%d", fileContents[i]);
-        } 
-    } 
-    free(fileContents);
+    Map fileContents = translateMapFile();
 
     UnitArchetype* unitArchetypes = initialiseUnitArchetypes();
     int numberOfUnits = 1;
@@ -182,7 +172,8 @@ void UpdateGameplayScreen(void)
             saveMousePos = GetMousePosition();
             buttonClicked = detectButtonMouseCollision(buttons, &placeRoomState, numberOfButtons);
             
-            if ((placeRoomState != -1) && !buttonClicked) {  // button click is active
+            if ((placeRoomState != -1) && !buttonClicked) // button click is active
+            {
                 rooms[numberOfRooms] = initialiseSingleRoom(placeRoomState, roomArchetypes);
                 createRoom(rooms, &numberOfRooms, &mousePosGridLocked, map);
             }
@@ -283,6 +274,7 @@ void UpdateGameplayScreen(void)
 
     // Free memory
     free(map);
+    free(fileContents.mapData);
     free(rooms);
     free(unitArchetypes);
     free(roomArchetypes);

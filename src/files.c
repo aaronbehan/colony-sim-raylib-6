@@ -7,28 +7,35 @@
 
 
 // Commits file contents to a dynamic array
-int* returnMapFileContents()
+Map translateMapFile()
 {
+    Map map = { 0 };
+
     FILE* filePointer = fopen("./files/data.map", "r");
-    if (!filePointer) { printf("Can't open file\n"); return NULL; }
+    if (!filePointer) { printf("Can't open file\n"); return map; }
 
     int capacity = MAX_MAP_ROWS * MAX_MAP_COLUMNS; // as large as a map is allowed to be
-    int *array = calloc(capacity, sizeof(int));  
-    int size = 0;
-    int value;
 
-    while (fscanf(filePointer, "%d", &value) == 1)
+    map.mapData = calloc(capacity, sizeof(char));  
+    int size = 0;
+    char value;
+
+    while (fscanf(filePointer, "%c", &value) == 1)
     {
         if (size == capacity) 
-        {
-
+        {   
+            printf("capacity reached");
+            return map; 
         }
 
-        array[size] = value;
+        if ((value == '\n') && !map.width) {map.width = size; map.height++; } // the first instance of finding \n should tell us how wide the map is
+        else if (value == '\n') map.height++;                 // every instance of a \n should tell us the height
+
+        map.mapData[size] = value;
         size++;
     }
     
     fclose(filePointer);
 
-    return array;
+    return map;
 }

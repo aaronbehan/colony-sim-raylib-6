@@ -212,6 +212,7 @@ void UpdateGameplayScreen(void)
                         // };
                     }
                     
+                    
                     // Drawing tiles 
                     DrawTexturePro(tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas,
                                   (Rectangle){0, 0, tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas.width, 

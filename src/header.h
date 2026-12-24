@@ -39,13 +39,20 @@ void UpdateTitleScreen(void);
 void UpdateGameplayScreen(void);
 
 
-// gui.c
+// ---- gui.c -------
 
 Rectangle* initialiseButtons(int numberOfButtons);
 bool detectButtonMouseCollision(Rectangle* buttons, int* placeRoomState, int numberOfButtons);
 
 
-// map.c
+// ----- map.c -------
+
+typedef struct TileArchetype
+{
+    Texture2D atlas;
+    char* texturePath;
+    char* name;
+} TileArchetype;
 
 typedef struct PFNode {
     Vector2 position;
@@ -61,11 +68,19 @@ typedef struct PFPath {
     int numberOfTiles;
 } PFPath;
 
+TileArchetype* initialiseTileArchetypes(void);
 int* returnMapData(Vector2 mapLimits);
 PFPath aStar(Vector2 currentPos, Vector2 targetPos, Map mapData);
 
 
 // --------- characters.c ---------------------------------------------------------------------------------------------
+
+typedef struct UnitArchetype {
+    Texture2D atlas;
+    char* texturePath;
+    char* name;
+
+} UnitArchetype;
 
 typedef struct HierarchyOfNeeds {  // this dictates core, selfish behaviour. if a unit is thirsty, he seeks water
     int thirst;
@@ -76,11 +91,13 @@ typedef struct HierarchyOfNeeds {  // this dictates core, selfish behaviour. if 
 } HierarchyOfNeeds;
 
 typedef struct PersonalityTraits {  // what dictates a unit's motivations?
-    int agreeableness;  // how likely is it that this unit will do another's bidding? 
-    int godliness;  // how seriously they take their given religion???? who might they pledge themselves to?
+    int godliness;  // how seriously they take their given religion???? who might they pledge themselves to? dogmatism?
     int resilience; // how easy is it to upset this unit. 
+    int sanity;   // how rational its behaviour is
+    int agreeableness;  // how likely is it that this unit will do another's bidding? 
 
-    int pride;
+    int willToDominate;  // how likely is it that this unit will enforce its will on another?
+    int pride; 
     int avarice;
     int lust;
     int envy;
@@ -98,7 +115,7 @@ typedef struct PhysicalCharacteristics {
     int age;
     int size;
     int mass;
-    int strength; // can inform something like capacity, fighting prowess
+    int strength;   // can inform something like capacity, fighting prowess
 } PhysicalCharacteristics;
 
 typedef struct SocialCharacteristics {  
@@ -106,12 +123,6 @@ typedef struct SocialCharacteristics {
     int reputation;
     char* religion;
 } SocialCharacteristics;
-
-typedef struct UnitArchetype {
-    Texture2D atlas;
-    char* texturePath;
-    char* name;
-} UnitArchetype;
 
 // For character creation
 typedef struct Unit {
@@ -163,6 +174,7 @@ typedef struct RoomArchetype
     Texture2D atlas;
     char* texturePath;
     char* name;
+
     //animation frames
     // int number of upgrades
     // int* to a certain value that it will likely increase? for example, library might increment an invisible or invisible research value
@@ -195,8 +207,7 @@ bool TimerDone(Timer* timer);
 
 // ----- files.c -----
 
+Map translateMapFile(Rectangle renderingRect);
 
-
-Map translateMapFile();
 
 #endif

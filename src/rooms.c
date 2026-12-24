@@ -3,20 +3,20 @@
 
 RoomArchetype* initialiseRoomArchetypes(void) 
 {
-
+    // Consts
     RoomArchetype dataStack[] = {
 
-        {
+        {   // 0
             .texturePath = "assets/testRoom1.png",
             .name = "Test Room 1",
         },
 
-        {
+        {   // 1
             .texturePath = "assets/testRoom2.png",
             .name = "Test Room 2"
         },
 
-        {
+        {   // 2
             .texturePath = "assets/testRoom3.png",
             .name = "Test Room 3"
         }
@@ -47,7 +47,6 @@ Room* initialiseRoomData(int numberOfRooms)
 Room initialiseSingleRoom(int roomType, RoomArchetype* roomArchetypes)  // maybe just pass in the archetype itself, not the whole array
 {
     Room room = { 0 };
-
     room = (Room){ .consts = &roomArchetypes[roomType] };
 
     return room;

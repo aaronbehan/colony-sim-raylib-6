@@ -120,34 +120,32 @@ void UpdateGameplayScreen(void)
     Vector2 cameraMouseDifference = { 0 };
     Vector2 saveMousePos = { 0 };  // allows us to draw a rectangle on screen as a visual aid when selecting screen elements
 
+    // Map 
+    Map map = translateMapFile(renderingRectangle);
+    if (!map.mapData) { printf("Map file is too small or otherwise failed."); exit(EXIT_FAILURE); }  // preferably this exit should come before we have allocated any memory
+
     // GUI elements
     int numberOfButtons = 3;
     Rectangle* buttons = initialiseButtons(numberOfButtons);
-
     Color buttonColour = RED;
+    bool buttonClicked;
 
+    // Tiles
+    TileArchetype* tileArchetypes = initialiseTileArchetypes();
 
-
-
-
-    
-    // int* map = returnMapData(mapLimits);
-    Map mapppp = translateMapFile();
-
-
+    // Units
     UnitArchetype* unitArchetypes = initialiseUnitArchetypes();
     int numberOfUnits = 1;
     Unit* units = initialiseUnitArray(numberOfUnits);
-    units[0] = initialiseUnit(unitArchetypes, STANDARD);
+                    units[0] = initialiseUnit(unitArchetypes, STANDARD);
 
+    // Rooms
     RoomArchetype* roomArchetypes = initialiseRoomArchetypes();
     int numberOfRooms = 0;
     int roomAllowance = 4;  // we will have to increase this as required
     Room* rooms = initialiseRoomData(roomAllowance);
     int placeRoomState = -1;
-    
-    bool buttonClicked;
-    Texture2D dirtTile = LoadTexture("assets/dirtTile.png");
+
 
     while (!WindowShouldClose())  // Detect window close button or ESC key
     {
@@ -162,30 +160,30 @@ void UpdateGameplayScreen(void)
             ticker++;
         }
 
-        updateCamera(&camera, &cameraMouseDifference, &renderingRectangle, mapppp.columns, mapppp.rows);
+        updateCamera(&camera, &cameraMouseDifference, &renderingRectangle, map.columns, map.rows);
         updatePlayer(&units[0]);
         updateUnitsBehaviour(units, numberOfUnits);
         updateUnitsMovement(units, numberOfUnits);
 
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))  // OK 
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) 
         {
             saveMousePos = GetMousePosition();
             buttonClicked = detectButtonMouseCollision(buttons, &placeRoomState, numberOfButtons);
             
-            if ((placeRoomState != -1) && !buttonClicked) // button click is active
+            if ((placeRoomState != -1) && !buttonClicked) // button click is active  (maybe change this to IsMouseButtonReleased)
             {
                 rooms[numberOfRooms] = initialiseSingleRoom(placeRoomState, roomArchetypes);
-                createRoom(rooms, &numberOfRooms, &mousePosGridLocked, &mapppp);
+                createRoom(rooms, &numberOfRooms, &mousePosGridLocked, &map);
             }
         }
 
-        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) // NOT OK 
+        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
         {
             Vector2 startCell = { floorf(units[0].position.x / TILE_SIZE),
                                   floorf(units[0].position.y / TILE_SIZE) };
 
             if (units[0].waypoint.node != NULL) free(units[0].waypoint.node);
-            units[0].waypoint = aStar(startCell, mousePosGridLocked, mapppp);
+            units[0].waypoint = aStar(startCell, mousePosGridLocked, map);
         }
 
         if (IsKeyPressed(KEY_P)) { if (pauseState) pauseState = 0; else pauseState = 1; };
@@ -198,8 +196,6 @@ void UpdateGameplayScreen(void)
             BeginMode2D(camera);
 
             DrawRectangleLines(renderingRectangle.x * TILE_SIZE, renderingRectangle.y * TILE_SIZE, renderingRectangle.width * TILE_SIZE, renderingRectangle.height * TILE_SIZE, BLUE);
-
-            DrawTexturePro(dirtTile, (Rectangle){0, 0, dirtTile.width, dirtTile.height}, (Rectangle){250, 250, 250, 250} , (Vector2){0, 0}, 0, WHITE);
 
             // Rendering only what is inside renderingRectangle location and dimensions
             for (int i = (int){renderingRectangle.y}; i < ((int){renderingRectangle.y} + (int){renderingRectangle.height}); i++) {
@@ -217,22 +213,17 @@ void UpdateGameplayScreen(void)
                     }
                     
                     // Drawing tiles 
-                    if (mapppp.mapData[i * mapppp.columns + j] == '1') {
-                        DrawRectangle(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, MAROON);
-                        // DrawRectangleLines(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, GRAY);
-                        //DrawTexturePro(dirtTile, (Rectangle){0, 0, dirtTile.width, dirtTile.height}, (Rectangle){j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE} , (Vector2){0, 0}, 0, WHITE);
-
-                        // if (CheckCollisionPointRec(units[0].position, (Rectangle){j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE})) {
-                        //     DrawRectangleLines(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, BLUE);
-                        // }
-                    }
-                    if (mapppp.mapData[i * mapppp.columns + j] == '2') { DrawRectangle(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, BLUE); }
+                    DrawTexturePro(tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas,
+                                  (Rectangle){0, 0, tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas.width, 
+                                                    tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas.height}, 
+                                  (Rectangle){j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE} , (Vector2){0, 0}, 0, WHITE);
                 }
             }
+
+            DrawTexturePro(tileArchetypes[1].atlas, (Rectangle){0, 0, tileArchetypes[1].atlas.width, tileArchetypes[1].atlas.height}, (Rectangle){250, 250, 250, 250} , (Vector2){0, 0}, 0, WHITE);
             
             // Draw rooms
             if (!(IsKeyDown(KEY_E))) {
-
             for (int i  = 0; i < numberOfRooms; i++) 
             {
                 DrawTexture(rooms[i].consts->atlas, rooms[i].x * TILE_SIZE, rooms[i].y * TILE_SIZE, WHITE); 
@@ -270,13 +261,11 @@ void UpdateGameplayScreen(void)
 
     for (int i = 0; i < roomAllowance; i++) if (rooms[i].x) UnloadTexture(rooms[i].consts->atlas);
 
-    UnloadTexture(dirtTile);
-
     // Free memory
-    // free(map);
-    free(mapppp.mapData);
+    free(map.mapData);
 
     free(rooms);
+    free(tileArchetypes);
     free(unitArchetypes);
     free(roomArchetypes);
     free(buttons);

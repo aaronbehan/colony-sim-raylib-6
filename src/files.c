@@ -1,13 +1,9 @@
+// Files such as txt, csv and map can be used for data storage and data extraction here
+
 #include "header.h"
 
-
-// Files such as txt or csv can be used for data storage and extraction here
-
-//https://stackoverflow.com/questions/1271064/how-do-i-loop-through-all-files-in-a-folder-using-c
-
-
 // Commits file contents to a dynamic array
-Map translateMapFile()
+Map translateMapFile(Rectangle renderingRect)
 {
     Map map = { 0 };
 
@@ -24,18 +20,28 @@ Map translateMapFile()
     {
         if (size == capacity) 
         {   
-            printf("capacity reached");
+            printf("capacity reached!!!!!!");
             return map; 
         }
 
         if ((value == '\n') && !map.columns) {map.columns = size; map.columns++; } // the first instance of finding \n should tell us how wide the map is
-        else if (value == '\n') map.rows++;                 // every instance of a \n should tell us the height
+        else if (value == '\n') map.rows++;                                        // every instance of a \n should tell us the height
 
         map.mapData[size] = value;
         size++;
     }
     
     fclose(filePointer);
+
+    // Do not allow small files to inform map data, otherwise we get a segfault
+    if ((map.columns < (int){renderingRect.width}) || (map.rows < (int){renderingRect.height})) 
+    {
+        printf("Map data file is too small.");
+
+        free(map.mapData);
+        Map map = { 0 };
+        return map; 
+    }
 
     return map;
 }

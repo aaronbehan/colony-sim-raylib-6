@@ -1,10 +1,10 @@
-
 #include "header.h"
 
 
 // Comprised of consts which will be applied to units like a DnD character sheet 
 UnitArchetype* initialiseUnitArchetypes(void)
 {
+    // Consts
     UnitArchetype dataStack[] = {
 
         {

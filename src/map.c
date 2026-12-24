@@ -1,27 +1,33 @@
 #include "header.h"
 
-
-int* returnMapData(Vector2 mapLimits)  // defunct
+TileArchetype* initialiseTileArchetypes(void) 
 {
-    //numbers up to 10 for example could be foreground related. these would obscure the background. 01, 02, 03, 04 to make the data set easier to read when double digits naturally occur
-    //numbers after 10 would make the tile walkable but would have a certain background.
+    // Consts
+    TileArchetype dataStack[] = {
 
-    // mapLimits.y = rows
-    // mapLimits.x = columns 
+        {   // 0
+            .texturePath = "assets/airTile.png",
+            .name = "Air Tile",
+        },
 
+        {   // 1
+            .texturePath = "assets/dirtTile.png",
+            .name = "Dirt Tile"
+        }
+    };
 
+    int sumOfArchetypes = sizeof(dataStack) / sizeof(dataStack[0]);  // Total number of bytes comprising dataStack divided by number of bytes comprising one item in the array
 
-    int *mapData = calloc(((int){mapLimits.x} * (int){mapLimits.y}), sizeof(int));  
+    TileArchetype* dataHeap = (TileArchetype*)malloc(sizeof(TileArchetype) * (sumOfArchetypes));
+    memcpy(dataHeap, dataStack, sizeof(dataStack));
 
-    for (int i = (mapLimits.y * mapLimits.x / 2); i < mapLimits.y * mapLimits.x; i++)
-    {
-        mapData[i] = 1;
+    for (int i = 0; i < sumOfArchetypes; i++) 
+    {   // remember that atlas is a 2D texture, which already contains height/width data. then just divide by TILE_SIZE for its tile based dimensions 
+        dataHeap[i].atlas = LoadTexture(dataHeap[i].texturePath);
     }
-        
-    return mapData;
-}
 
-// create a function that either takes in csv of map data or, if that's not present, default to randomly generating it 
+    return dataHeap;
+}
 
 
 // --- Pathfinding ---

@@ -30,7 +30,6 @@ UnitArchetype* initialiseUnitArchetypes(void)
 Unit initialiseUnit(UnitArchetype* archetypes, int archetype)
 {
     Unit unit = { 0 };
-
     unit = (Unit){ .consts = &archetypes[archetype] };
 
     return unit;

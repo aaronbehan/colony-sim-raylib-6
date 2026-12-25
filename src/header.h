@@ -28,15 +28,21 @@ typedef enum UnitType { STANDARD } UnitType;
 extern GameScreen currentScreen; // simply declaring that this variable exists. we define it in main.c
 
 
+// --- screens ---
+
+void UpdateTitleScreen(void);
+void UpdateGameplayScreen(void);
+
+
+// ----- files.c -----
+
 typedef struct Map {
     char* mapData;
     int columns;  // width
     int rows;     // height
 } Map;
 
-
-void UpdateTitleScreen(void);
-void UpdateGameplayScreen(void);
+Map translateMapFile(Rectangle renderingRect);
 
 
 // ---- gui.c -------
@@ -73,7 +79,7 @@ int* returnMapData(Vector2 mapLimits);
 PFPath aStar(Vector2 currentPos, Vector2 targetPos, Map mapData);
 
 
-// --------- characters.c ---------------------------------------------------------------------------------------------
+// --------- characters.c --------------------------------------------------------------------------
 
 typedef struct UnitArchetype {
     Texture2D atlas;
@@ -81,6 +87,22 @@ typedef struct UnitArchetype {
     char* name;
 
 } UnitArchetype;
+
+// typedef struct SkillTree {
+    
+// } SkillTree;
+
+// typedef struct Composition 
+//{
+    // percentages or quantities??? of the following: this could supersede mass 
+    //flesh
+    //bone
+    // could actually be something like a string. where an element of the world is represented by a char
+    // for example: f = flesh (maybe 1kg?)
+    //              b = bone  (maybe 1kg?)
+    //              c = copper
+    //              ffffbc  (this string tells us that the unit is 6kg, is comprised of 4 sixths flesh, 1 sixth bone, 1 sixth copper [maybe he's wearing a copper breastplate?] )
+//}
 
 typedef struct HierarchyOfNeeds {  // this dictates core, selfish behaviour. if a unit is thirsty, he seeks water
     int thirst;
@@ -90,39 +112,36 @@ typedef struct HierarchyOfNeeds {  // this dictates core, selfish behaviour. if 
     int socialEngagement;
 } HierarchyOfNeeds;
 
-typedef struct PersonalityTraits {  // what dictates a unit's motivations?
+typedef struct Characteristics {  // what dictates a unit's motivations?
+    char sex;  // f/m
+    float age;
+    int size;  // in centimetres 
+    int mass;  // in kilograms
+    int* composition;  // what is the unit literally made out of? flesh, bone, but what about creatures that are made of rock, steel. could have a chemistry.c file to handle basic stuff 
+    float strength;   // can inform something like carry capacity? fighting prowess. the fact that it is a float means it can affect other stats by multiplying it by either 0.9 or 1.1
+
+    //SocialCharacteristics 
+    float beauty;  // keep this as a float so that it can be a modifier! multiply other things by 1.1 or 0.9 in order to increase or reduce them respectively
+    int* job;  // this could dictate where a character gravitates towards once their needs are met
+    int reputation;
+    char* religion;
+    
+    // Personality traits - what dictates a unit's motivation? 
     int godliness;  // how seriously they take their given religion???? who might they pledge themselves to? dogmatism?
     int resilience; // how easy is it to upset this unit. 
     int sanity;   // how rational its behaviour is
     int agreeableness;  // how likely is it that this unit will do another's bidding? 
 
     int willToDominate;  // how likely is it that this unit will enforce its will on another?
-    int pride; 
-    int avarice;
+    int cowardice; // ???? 
+    int pride;   // how li
+    int avarice;  // how likely to steal?
     int lust;
-    int envy;
+    int envy;  
     int gluttony;
-    int wrath;
-    int sloth;
-} PersonalityTraits;
-
-// typedef struct SkillTree {
-    
-// } SkillTree;
-
-typedef struct PhysicalCharacteristics {  
-    bool sex;
-    int age;
-    int size;
-    int mass;
-    int strength;   // can inform something like capacity, fighting prowess
-} PhysicalCharacteristics;
-
-typedef struct SocialCharacteristics {  
-    int* skills;  // skill tree? what is this unit's job? what do they contribute? 
-    int reputation;
-    char* religion;
-} SocialCharacteristics;
+    int wrath;  // affects 
+    int sloth;  // affects fatigue?
+} Characteristics;
 
 // For character creation
 typedef struct Unit {
@@ -133,11 +152,12 @@ typedef struct Unit {
 
     bool selected;  // selected with the mouse
 
-    char* givenName;
+    char* givenName;  // perhaps units with special names can be given special properities
 
-    PhysicalCharacteristics characteristics;
     HierarchyOfNeeds needs;
-    PersonalityTraits traits;
+    float* modifiers; // ??? if inflicted with a cold, should a modifier value be imposed on the unit's other values. strength * 0.8 for example. potion of awesomeness = reputation * 1.3
+
+    float lineOfSight;
 
     Vector2* memory; // fixed array of vector2 pointers? this way, we can have fixed indices for remembering the location of specific things
                     // for example, the unit remembers that food was at or around {-24, -58} and food is always index 4. meanwhile, mr unit remembers
@@ -159,13 +179,23 @@ Unit* initialiseUnitArray(int numberOfUnits);
 
 // --- items --- 
 
+typedef struct ItemArchetype
+{
+    Texture2D atlas;
+    char* texturePath;
+    char* name;
+
+} ItemArchetype;
+
 typedef struct Item {
     char* itemName;
     // other item characteristics. properties. 
     Unit* owner; // unique unit reference can be imposed here to signify whether a unit thinks it owns this item. this could cause interesting conflicts
-
+    // this would also have a composition. this indicates how edible an item is. if it's made of metal/wood, not edible. 
+    
 
 } Item;
+
 
 // ----- rooms.c -----------
 
@@ -204,10 +234,6 @@ void StartTimer(Timer* timer, float duration);
 void UpdateTimer(Timer* timer);
 bool TimerDone(Timer* timer);
 
-
-// ----- files.c -----
-
-Map translateMapFile(Rectangle renderingRect);
 
 
 #endif

@@ -1,6 +1,6 @@
 #include "header.h"
 
-#define CAMERA_MOVE_MODIFIER 3  // This is a necessary value to track in order to synchronise mouse position with camera position
+#define CAMERA_MOVE_MODIFIER 0.1  // This is a necessary value to track in order to synchronise mouse position with camera position
 #define PLAYER_MOVEMENT_SPEED 50 
 #define GRAVITY -9.81f
 
@@ -96,17 +96,17 @@ void UpdateTitleScreen(void)
 
 // ----- Gameplay ----------
 
-void updateCamera(Camera2D* camera, Vector2* cameraMouseDifference, Rectangle* renderingRect, int columns, int rows);
+void updateCamera(Camera2D* camera, Vector2* cameraMouseDifference, Rectangle* renderingRect, Map map);
 void updatePlayer(Unit* player);  // temporary function for messing around
 void updateUnitsBehaviour(Unit* units, int numberOfUnits);
 void updateUnitsMovement(Unit* units, int numberOfUnits);
-void debuggingInfo(Unit* units, Room* rooms, int numberOfRooms);
+void debuggingInfo(Vector2 mouseCamAdjusted, Unit* units, Room* rooms, int numberOfRooms);
 
 void UpdateGameplayScreen(void)
 {
     // Camera
     Camera2D camera = { .target = (Vector2){0, 0}, .zoom = 1.0f };
-    Rectangle renderingRectangle = { 0, 0, (GetScreenWidth() / TILE_SIZE), (GetScreenHeight() / TILE_SIZE) };
+    Rectangle renderingRectangle = { 0, 0, (GetScreenWidth() / TILE_SIZE), (GetScreenHeight() / TILE_SIZE) };  // Micro
 
     // Timer
     bool pauseState = 0;
@@ -147,6 +147,9 @@ void UpdateGameplayScreen(void)
     int placeRoomState = -1;
 
 
+    bool debug = false;
+
+
     while (!WindowShouldClose())  // Detect window close button or ESC key
     {
         mousePosCameraAdjusted.x = GetMousePosition().x + cameraMouseDifference.x;
@@ -160,7 +163,7 @@ void UpdateGameplayScreen(void)
             ticker++;
         }
 
-        updateCamera(&camera, &cameraMouseDifference, &renderingRectangle, map.columns, map.rows);
+        updateCamera(&camera, &cameraMouseDifference, &renderingRectangle, map);
         updatePlayer(&units[0]);
         updateUnitsBehaviour(units, numberOfUnits);
         updateUnitsMovement(units, numberOfUnits);
@@ -187,6 +190,8 @@ void UpdateGameplayScreen(void)
         }
 
         if (IsKeyPressed(KEY_P)) { if (pauseState) pauseState = 0; else pauseState = 1; };
+        if (IsKeyPressed(KEY_G)) { if (debug) debug = 0; else debug = 1; };
+
 
         BeginDrawing();
 
@@ -201,9 +206,16 @@ void UpdateGameplayScreen(void)
             for (int i = (int){renderingRectangle.y}; i < ((int){renderingRectangle.y} + (int){renderingRectangle.height}); i++) {
                 for (int j = (int){renderingRectangle.x}; j < ((int){renderingRectangle.x} + (int){renderingRectangle.width}); j++)
                 {
+                    // Drawing tiles 
+                    DrawTexturePro(tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas,
+                                  (Rectangle){0, 0, tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas.width, 
+                                                    tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas.height}, 
+                                  (Rectangle){j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE} , (Vector2){0, 0}, 0, WHITE);
+
+
                     if (CheckCollisionPointRec(mousePosGridLocked, (Rectangle){j, i, 1, 1}))
                     {
-                        DrawRectangleLines(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, GREEN);
+                        DrawRectangleLines(j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE, DARKGREEN);
                         // if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
                         //     map[i * (int){mapLimits.x} + j] = 0;
                         // };
@@ -211,18 +223,11 @@ void UpdateGameplayScreen(void)
                         //     map[i * (int){mapLimits.x} + j] = 0;
                         // };
                     }
-                    
-                    
-                    // Drawing tiles 
-                    DrawTexturePro(tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas,
-                                  (Rectangle){0, 0, tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas.width, 
-                                                    tileArchetypes[map.mapData[i * map.columns + j] - '0'].atlas.height}, 
-                                  (Rectangle){j * TILE_SIZE, i * TILE_SIZE, TILE_SIZE, TILE_SIZE} , (Vector2){0, 0}, 0, WHITE);
                 }
             }
 
             DrawTexturePro(tileArchetypes[1].atlas, (Rectangle){0, 0, tileArchetypes[1].atlas.width, tileArchetypes[1].atlas.height}, (Rectangle){250, 250, 250, 250} , (Vector2){0, 0}, 0, WHITE);
-            
+
             // Draw rooms
             if (!(IsKeyDown(KEY_E))) {
             for (int i  = 0; i < numberOfRooms; i++) 
@@ -243,7 +248,11 @@ void UpdateGameplayScreen(void)
 
             EndMode2D();
 
-            debuggingInfo(units, rooms, numberOfRooms);
+            if (debug) debuggingInfo(mousePosCameraAdjusted, units, rooms, numberOfRooms);
+            DrawText(TextFormat("camera.target x%f y%f", camera.target.x, camera.target.y), 30, 200, 30, BLACK);
+            DrawText(TextFormat("map.cols, %d", map.columns), 30, 240, 30, BLACK);
+            DrawText(TextFormat("map.rows, %d", map.rows), 30, 280, 30, BLACK);
+
 
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) 
             {
@@ -275,58 +284,41 @@ void UpdateGameplayScreen(void)
     free(units);
 }
 
-void updateCamera(Camera2D* camera, Vector2* cameraMouseDifference, Rectangle* renderingRect, int columns, int rows)
+void updateCamera(Camera2D* camera, Vector2* cameraMouseDifference, Rectangle* renderingRect, Map map)
 {
-    if (IsKeyPressed(KEY_W)) {
-        if ((renderingRect->y - CAMERA_MOVE_MODIFIER) <= 0) 
-        {  // we want to prevent the user from moving left if they are already at the edge of map. otherwise segfault
-            camera->target = (Vector2){ 0 }; 
-            cameraMouseDifference->y = 0;
-            renderingRect->y = 0;
-        }  
-        else 
-        {
-            camera->target.y = camera->target.y - (TILE_SIZE * CAMERA_MOVE_MODIFIER); 
-            cameraMouseDifference->y = cameraMouseDifference->y - (TILE_SIZE * CAMERA_MOVE_MODIFIER);
-            renderingRect->y = renderingRect->y - CAMERA_MOVE_MODIFIER;
-        }
+    // may still need some work to prevent camera target from dipping beneath 0
+    if ((IsKeyDown(KEY_W)) 
+    && ((camera->target.y - CAMERA_MOVE_MODIFIER) > 0))
+    {
+        camera->target.y = camera->target.y - (TILE_SIZE * CAMERA_MOVE_MODIFIER); 
+        cameraMouseDifference->y = cameraMouseDifference->y - (TILE_SIZE * CAMERA_MOVE_MODIFIER);
+        renderingRect->y = renderingRect->y - CAMERA_MOVE_MODIFIER;
     }; 
-    if ((IsKeyPressed(KEY_A))) {
-        if ((renderingRect->x - CAMERA_MOVE_MODIFIER) <= 0) 
-        {  // we want to prevent the user from moving left if they are already at the edge of map. otherwise segfault
-            camera->target = (Vector2){ 0 }; 
-            cameraMouseDifference->x = 0;
-            renderingRect->x = 0;
-        }  
-        else 
-        {
-            camera->target.x = camera->target.x - (TILE_SIZE * CAMERA_MOVE_MODIFIER); 
-            cameraMouseDifference->x = cameraMouseDifference->x - (TILE_SIZE * CAMERA_MOVE_MODIFIER);
-            renderingRect->x = renderingRect->x - CAMERA_MOVE_MODIFIER;
-        }
+    if ((IsKeyDown(KEY_A)) 
+    && ((camera->target.x - CAMERA_MOVE_MODIFIER) > 0))
+    {
+        camera->target.x = camera->target.x - (TILE_SIZE * CAMERA_MOVE_MODIFIER); 
+        cameraMouseDifference->x = cameraMouseDifference->x - (TILE_SIZE * CAMERA_MOVE_MODIFIER);
+        renderingRect->x = renderingRect->x - CAMERA_MOVE_MODIFIER;
     };
-    if (IsKeyPressed(KEY_S)) {
+    if ((IsKeyDown(KEY_S))
+    && (camera->target.y + (renderingRect->height * TILE_SIZE) < (map.rows * TILE_SIZE)))
+    {
         camera->target.y = camera->target.y + (TILE_SIZE * CAMERA_MOVE_MODIFIER);
         cameraMouseDifference->y = cameraMouseDifference->y + (TILE_SIZE * CAMERA_MOVE_MODIFIER);
         renderingRect->y = renderingRect->y + CAMERA_MOVE_MODIFIER;
     };
-    // requires a rethink. the logic should be if D key pressed. if rect.x + rect.width exceeds map limits after performing the rect/camera adjust calc, adjust the position of camera and rect to map limits - rect.width and map limits - camera width?
-    // else: as normal
-    if (IsKeyPressed(KEY_D)) { // && ((renderingRect->x + renderingRect->width) + TILE_SIZE * CAMERA_MOVE_MODIFIER) < (mapLimits.x * TILE_SIZE)) {
-        // if (((renderingRect->x + renderingRect->width) + CAMERA_MOVE_MODIFIER) >= mapLimits.x) 
-        // {
-        //     // something very wrong with the below logic !!!!!!!!!!!!!!!!!!!!!!!!!
-        //     camera->target.x = mapLimits.x - renderingRect->width;
-        //     // cameraMouseDifference->x = cameraMouseDifference->x + (TILE_SIZE * CAMERA_MOVE_MODIFIER);
-        //     renderingRect->x = mapLimits.x - renderingRect->width;
-        // }
-        // else 
-        // {
-            camera->target.x = camera->target.x + (TILE_SIZE * CAMERA_MOVE_MODIFIER);
-            cameraMouseDifference->x = cameraMouseDifference->x + (TILE_SIZE * CAMERA_MOVE_MODIFIER);
-            renderingRect->x = renderingRect->x + CAMERA_MOVE_MODIFIER;
-        // }
+    if ((IsKeyDown(KEY_D))
+    && (camera->target.x + (renderingRect->width * TILE_SIZE) < (map.columns * TILE_SIZE)))
+    {
+        camera->target.x = camera->target.x + (TILE_SIZE * CAMERA_MOVE_MODIFIER);
+        cameraMouseDifference->x = cameraMouseDifference->x + (TILE_SIZE * CAMERA_MOVE_MODIFIER);
+        renderingRect->x = renderingRect->x + CAMERA_MOVE_MODIFIER;
     };
+    if (IsKeyPressed(KEY_F))  // inside this logic, we must also account for changing mouse to screen difference. to fix!
+    {
+        camera->zoom = camera->zoom + 0.5;
+    }
 }
 
 
@@ -379,8 +371,10 @@ void updateUnitsMovement(Unit* units, int numberOfUnits)
 }
 
 
-void debuggingInfo(Unit* units, Room* rooms, int numberOfRooms) 
+void debuggingInfo(Vector2 mouseCamAdjusted, Unit* units, Room* rooms, int numberOfRooms)
 {
+
+
     // print tiles when waypoint set 
     if (units[0].waypoint.numberOfTiles != 0) 
     {
@@ -403,4 +397,6 @@ void debuggingInfo(Unit* units, Room* rooms, int numberOfRooms)
     DrawText(TextFormat("no. of rooms = %d", numberOfRooms ), 30, 165, 30, LIGHTGRAY);
     if (units[0].waypoint.node != NULL) DrawText(TextFormat("units[i].waypoint.node[units[i].waypoint.numberOfTiles - 1].position.x = %f", units[0].waypoint.node[units[0].waypoint.numberOfTiles - 1].position.x ), 30, 750, 30, BLACK);
 
+    DrawText(TextFormat("mouse raw coords, x%f y%f", GetMousePosition().x, GetMousePosition().y), 30, 80, 20, BLACK);
+    DrawText(TextFormat("mouse camadjusted, x%f y%f", mouseCamAdjusted.x, mouseCamAdjusted.y), 30, 105, 20, BLACK);
 }
